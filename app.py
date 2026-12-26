@@ -1,6 +1,8 @@
 
 import streamlit as st
-import re
+import pandas as pd
+from sklearn.feature_extraction.text import CountVectorizer
+from sklearn.naive_bayes import MultinomialNB
 
 # PAGE CONFIG
 st.set_page_config(
@@ -86,8 +88,17 @@ st.markdown(
 
 st.write("")
 
-# SPAM KEYWORDS
-spam_words = ["win", "free", "prize"]
+@st.cache_resource
+def load_model():
+    df = pd.read_csv("SMSSpamCollection", sep="\t",
+                     names=["label", "text"], quoting=3)
+    vectorizer = CountVectorizer()
+    counts = vectorizer.fit_transform(df["text"])
+    model = MultinomialNB()
+    model.fit(counts, df["label"])
+    return vectorizer, model
+
+vectorizer, model = load_model()
 
 # MESSAGE INPUT
 msg = st.text_area(
@@ -103,70 +114,25 @@ st.write("🔍 win   |   free   |   prize")
 if st.button("🔍 SCAN MY MESSAGE"):
 
     if not msg.strip():
-
         st.warning("Please enter a message first! 💗")
 
     else:
+        counts = vectorizer.transform([msg])
+        result = model.predict(counts)[0]
+        chance = model.predict_proba(counts)[0][1] * 100
 
-        words = re.findall(r"\b[a-zA-Z]+\b", msg.lower())
-
-        score = 0
-
-        for word in words:
-
-            if word in spam_words:
-                score += 1
-
-        st.markdown("<br>", unsafe_allow_html=True)
-
-        if score == 0:
-
-            st.markdown("""
-            <div class="result-card">
-                <h2>🌸 SAFE MESSAGE!</h2>
-                <p>Your message looks clean.</p>
-                <h3>💚 No spam keywords found!</h3>
-            </div>
-            """, unsafe_allow_html=True)
-
-        elif score == 1:
-
-            st.markdown("""
-            <div class="result-card">
-                <h2>🔍 SUSPICIOUS MESSAGE!</h2>
-                <p>One spam keyword was detected.</p>
-                <h3>⚠️ Please be careful!</h3>
-            </div>
-            """, unsafe_allow_html=True)
-
+        if result == "spam":
+            title = "🚨 SPAM DETECTED!"
+            note = "❤️ Stay safe online!"
         else:
+            title = "🌸 SAFE MESSAGE!"
+            note = "💚 Looks like a normal message."
 
-            st.markdown("""
-            <div class="result-card">
-                <h2>🚨 SPAM DETECTED!</h2>
-                <p>Multiple spam keywords were detected.</p>
-                <h3>❤️ Stay safe online!</h3>
-            </div>
-            """, unsafe_allow_html=True)
+        st.markdown(f"""
+        <div class="result-card">
+            <h2>{title}</h2>
+            <h3>{note}</h3>
+        </div>
+        """, unsafe_allow_html=True)
 
-        st.metric("💗 Spam Score", score)
-
-        if score > 0:
-
-            detected = [
-                word for word in words
-                if word in spam_words
-            ]
-
-            st.write(
-                "Detected Keywords:",
-                ", ".join(detected)
-            )
-
-# FOOTER
-st.markdown("""
-<div class="footer">
-    💕 Made with Python & lots of love 💕<br>
-    Spam Detective © 2026
-</div>
-""", unsafe_allow_html=True)
+        st.metric("💗 Spam Probability", f"{chance:.1f}%")
