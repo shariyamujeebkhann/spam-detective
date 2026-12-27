@@ -107,8 +107,19 @@ msg = st.text_area(
     height=150
 )
 
-st.markdown("### 🎀 Spam Keywords")
-st.write("🔍 win   |   free   |   prize")
+@st.cache_resource
+def load_model():
+    old = pd.read_csv("SMSSpamCollection", sep="\t",
+                      names=["label", "text"], quoting=3)
+    indian = pd.read_csv("indian_messages.csv")
+    df = pd.concat([old] + [indian] * 3)
+    vectorizer = CountVectorizer()
+    counts = vectorizer.fit_transform(df["text"])
+    model = MultinomialNB()
+    model.fit(counts, df["label"])
+    return vectorizer, model
+
+vectorizer, model = load_model()
 
 # SCAN BUTTON
 if st.button("🔍 SCAN MY MESSAGE"):
