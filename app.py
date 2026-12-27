@@ -132,6 +132,22 @@ if st.button("🔍 SCAN MY MESSAGE"):
         result = model.predict(counts)[0]
         chance = model.predict_proba(counts)[0][1] * 100
 
+        words = [w.strip("!.,?") for w in msg.lower().split()]
+        ask_words = ["send", "share", "tell", "give", "bhejo",
+                     "bhejiye", "batao", "batayein"]
+        safe_words = ["not", "never", "na", "mat"]
+
+        asks = False
+        safe = False
+        for word in words:
+            if word in ask_words:
+                asks = True
+            if word in safe_words:
+                safe = True
+
+        if "otp" in words and asks and not safe:
+            result = "spam"
+
         if result == "spam":
             title = "🚨 SPAM DETECTED!"
             note = "❤️ Stay safe online!"
