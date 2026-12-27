@@ -90,15 +90,15 @@ st.write("")
 
 @st.cache_resource
 def load_model():
-    df = pd.read_csv("SMSSpamCollection", sep="\t",
-                     names=["label", "text"], quoting=3)
+    old = pd.read_csv("SMSSpamCollection", sep="\t",
+                      names=["label", "text"], quoting=3)
+    indian = pd.read_csv("indian_messages.csv")
+    df = pd.concat([old] + [indian] * 3)
     vectorizer = CountVectorizer()
     counts = vectorizer.fit_transform(df["text"])
     model = MultinomialNB()
     model.fit(counts, df["label"])
     return vectorizer, model
-
-vectorizer, model = load_model()
 
 # MESSAGE INPUT
 msg = st.text_area(
