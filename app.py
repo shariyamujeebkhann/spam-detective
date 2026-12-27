@@ -147,3 +147,5 @@ if st.button("🔍 SCAN MY MESSAGE"):
         """, unsafe_allow_html=True)
 
         st.metric("💗 Spam Probability", f"{chance:.1f}%")
+        if "otp" in msg.lower():
+            st.warning("⚠️ Never share your OTP with anyone!")
